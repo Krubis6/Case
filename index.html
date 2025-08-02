@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Кейс Telegram Mini App</title>
+<style>
+  body {
+    font-family: Arial, sans-serif;
+    background: linear-gradient(135deg, #4e54c8, #8f94fb);
+    color: #fff;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 20px;
+  }
+  h1 {
+    margin-bottom: 10px;
+  }
+  #stars {
+    font-size: 24px;
+    margin-bottom: 20px;
+  }
+  button {
+    background: #673ab7;
+    border: none;
+    border-radius: 12px;
+    color: white;
+    font-size: 20px;
+    padding: 15px 30px;
+    cursor: pointer;
+    box-shadow: 0 0 10px #9575cd;
+  }
+  button:disabled {
+    background: #aaa;
+    cursor: not-allowed;
+    box-shadow: none;
+  }
+  #prize {
+    margin-top: 30px;
+    font-size: 22px;
+    min-height: 60px;
+  }
+</style>
+</head>
+<body>
+
+<h1>Открыть кейс</h1>
+<div id="stars">Твои звёзды: <span id="starCount">50</span> ⭐</div>
+<button id="openCaseBtn">Открыть кейс за 5 ⭐</button>
+
+<div id="prize"></div>
+
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script>
+  const tg = window.Telegram.WebApp;
+  const starCountElem = document.getElementById('starCount');
+  const openCaseBtn = document.getElementById('openCaseBtn');
+  const prizeDiv = document.getElementById('prize');
+
+  // Изначальное количество звезд (можно хранить в localStorage)
+  let stars = parseInt(localStorage.getItem('stars')) || 50;
+  starCountElem.textContent = stars;
+
+  const prizes = [
+    { name: 'Мишка', value: 15, img: '🐻' },
+    { name: 'Роза', value: 25, img: '🌹' },
+    { name: 'Ракета', value: 50, img: '🚀' },
+  ];
+
+  openCaseBtn.addEventListener('click', () => {
+    if (stars < 5) {
+      prizeDiv.textContent = 'Недостаточно звезд для открытия кейса!';
+      return;
+    }
+
+    stars -= 5;
+    starCountElem.textContent = stars;
+    localStorage.setItem('stars', stars);
+    prizeDiv.textContent = 'Крутится кейс... 🎲';
+
+    openCaseBtn.disabled = true;
+
+    setTimeout(() => {
+      // Случайный выбор приза
+      const prize = prizes[Math.floor(Math.random() * prizes.length)];
+
+      // Проверка, хватает ли звезд на приз
+      if (stars + 5 < prize.value) {
+        prizeDiv.textContent = `Ты выиграл ${prize.img} ${prize.name}, но у тебя недостаточно звезд для него. Приз заменён на "Мишка".`;
+        prize.name = 'Мишка';
+        prize.value = 15;
+      } else {
+        prizeDiv.textContent = `Поздравляем! Ты выиграл ${prize.img} ${prize.name} стоимостью ${prize.value} ⭐!`;
+        stars -= (prize.value - 5);
+        starCountElem.textContent = stars;
+        localStorage.setItem('stars', stars);
+      }
+
+      // Отправляем данные в бота
+      tg.sendData(JSON.stringify({ type: "prize", prizeName: prize.name, prizeValue: prize.value }));
+
+      openCaseBtn.disabled = false;
+    }, 5000); // 5 секунд анимация прокрутки
+  });
+
+  // Инициализация
+  tg.ready();
+</script>
+
+</body>
+</html>
